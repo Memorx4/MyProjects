@@ -6,21 +6,17 @@ MAX_FILE = 1024 * 1024
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 DOWNLOADS = os.path.join(PROJECT_DIR, 'downloads')
 
-
 # Принимаем только обычное имя файла, без путей
+# Проверка имени файла
 def check_filename(filename):
-    if not isinstance(filename, str) or not 1 <= len(filename) <= 150:
-        raise ValueError('Invalid filename')
-    if not filename.isprintable() or any(c in filename for c in '/\\:<>"|?*'):
-        raise ValueError('Invalid filename')
-    if filename in ('.', '..') or filename.endswith(('.', ' ')):
-        raise ValueError('Invalid filename')
-    reserved = ['CON', 'PRN', 'AUX', 'NUL', 'CONIN$', 'CONOUT$']
-    reserved += ['COM' + i for i in '123456789¹²³']
-    reserved += ['LPT' + i for i in '123456789¹²³']
-    if filename.split('.')[0].upper().rstrip() in reserved:
-        raise ValueError('Invalid filename')
+    if not isinstance(filename, str) or not filename:
+        raise ValueError("Invalid name")
 
+    if "/" in filename or "\\" in filename:
+        raise ValueError("Invalid name")
+
+    if filename in (".", ".."):
+        raise ValueError("Invalid name")
 
 # Чтение файла из папки проекта и подготовка JSON-пакета
 def make_file_packet(filename, name):
@@ -41,7 +37,6 @@ def make_file_packet(filename, name):
         'data': base64.b64encode(data).decode('ascii'),
         'sha256': hashlib.sha256(data).hexdigest()
     }
-
 
 # Проверка файла и сохранение без перезаписи существующего
 def save_file(packet):

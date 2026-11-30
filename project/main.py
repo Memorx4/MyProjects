@@ -7,8 +7,7 @@ from security import load_key
 from peers import get_peers
 from discovery import UDP_PORT, broadcast, discovery_loop
 
-
-# Проверка порта, по умолчанию — 8000
+# Проверка порта
 def read_port(prompt):
     port = int(input(prompt) or "8000")
     if not 1 <= port <= 65535:
@@ -28,8 +27,7 @@ def show_peers(peers, lock):
 
     return participants
 
-
-# Обработка команд пользователя
+# Обработка команд 
 def command_loop(udp, peer_id, name, tcp_port, peers, lock, key):
     print("Commands: peers, scan, send, sendpeer, sendfile, exit")
 
@@ -88,7 +86,6 @@ def main():
     lock = threading.Lock()
     peer_id = uuid.uuid4().hex
 
-    # Ресурсы для последующего освобождения
     tcp = None
     udp = None
     threads = []
@@ -100,13 +97,13 @@ def main():
             raise ValueError("Name must contain 1 to 32 printable characters")
         tcp_port = read_port("Enter local TCP port [8000]: ")
 
-        # Настройка TCP-сервера
+        # TCP
         tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         tcp.bind(("0.0.0.0", tcp_port))
         tcp.listen()
         tcp.settimeout(0.5)
 
-        # UDP-сокет для широковещательных объявлений
+        # UDP-сокет 
         udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         udp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         udp.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
@@ -120,7 +117,7 @@ def main():
             args=(udp, stop, peer_id, name, tcp_port, peers, lock)
         )
 
-        # Сохраняем только запущенные потоки
+        # Сохраняю потоки
         tcp_thread.start()
         threads.append(tcp_thread)
         udp_thread.start()
@@ -134,7 +131,6 @@ def main():
     except (OSError, ValueError) as error:
         print("Error:", error)
     finally:
-        # Остановка потоков перед закрытием сокетов
         stop.set()
 
         for thread in threads:

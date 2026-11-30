@@ -1,15 +1,14 @@
 import socket
 import json
 import time
-
+#148+73+56+44+56+62+58
 from peers import update_peer, remove_expired
 
 UDP_PORT = 3133
 BROADCAST = "255.255.255.255"
 INTERVAL = 5
 
-
-# Отправка информации о себе по UDP Broadcast
+# Отправка информации о себе 
 def broadcast(sock, peer_id, name, tcp_port):
     packet = {
         "app": "LocalPeer-AES",
@@ -22,7 +21,7 @@ def broadcast(sock, peer_id, name, tcp_port):
     sock.sendto(data, (BROADCAST, UDP_PORT))
 
 
-# Фоновый поиск участников сети
+# Фоновый поиск
 def discovery_loop(sock, stop, peer_id, name, tcp_port, peers, lock):
     next_scan = 0
 
@@ -47,7 +46,7 @@ def discovery_loop(sock, stop, peer_id, name, tcp_port, peers, lock):
             print("Discovery error:", error)
             break
 
-        # Разбор и проверка объявления
+        # проверка объявления
         try:
             packet = json.loads(data.decode("utf-8"))
         except (ValueError, RecursionError):
@@ -60,7 +59,7 @@ def discovery_loop(sock, stop, peer_id, name, tcp_port, peers, lock):
         other_name = packet.get("name")
         port = packet.get("port")
 
-        # Не добавляем себя и пакеты с неверным ID
+        # Не добавляем себя и пакеты с неверным ид
         if not isinstance(other_id, str) or len(other_id) != 32 or other_id == peer_id:
             continue
 

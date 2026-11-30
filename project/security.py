@@ -7,7 +7,6 @@ KEY_SIZE = 32
 NONCE_SIZE = 12
 TAG_SIZE = 16
 
-
 # Общий ключ создаётся один раз для всех участников
 def create_key():
     key = AESGCM.generate_key(bit_length=256)
@@ -29,7 +28,6 @@ def load_key():
     if len(key) != KEY_SIZE:
         raise ValueError('Invalid key size')
     return key
-
 
 # Шифрование с новым случайным nonce для каждого пакета
 def encrypt(data, key):

@@ -2,7 +2,6 @@ import socket
 from protocol import MAX_MESSAGE, send_packet, receive_message
 from file_transfer import make_file_packet, save_file
 
-
 # Сервер принимает один зашифрованный пакет за соединение
 def server(sock, stop, key):
     while not stop.is_set():
