@@ -1,55 +1,88 @@
 import socket
-from protocol import MAX_MESSAGE, send_packet, receive_message
+import threading
+from protocol import send_packet, receive_message
 from file_transfer import make_file_packet, save_file
 
-# Сервер принимает один зашифрованный пакет за соединение
-def server(sock, stop, key):
-    while not stop.is_set():
-        try:
-            conn, address = sock.accept()
-        except socket.timeout:
-            continue
-        except OSError as error:
-            if not stop.is_set():
-                print('Accept error:', error)
-            break
-
-        try:
-            conn.settimeout(5)
+# Принимаем пакеты, пока соединение открыто
+def handle_connection(conn, address, stop, key):
+    conn.settimeout(0.5)
+    try:
+        while not stop.is_set():
             packet = receive_message(conn, stop, key)
-            if stop.is_set():
-                continue
             if packet['type'] == 'message':
                 print('\nReceived from', packet['sender'], address, ':', packet['text'])
             elif packet['type'] == 'file':
-                path = save_file(packet)
-                print('\nFile received from', packet['sender'], ':', path)
-        except (OSError, ValueError, RecursionError) as error:
-            if not stop.is_set():
-                print('Receive error:', error)
-        finally:
-            conn.close()
+                try:
+                    path = save_file(packet)
+                    print('\nFile received from', packet['sender'], ':', path)
+                except (OSError, ValueError, KeyError, TypeError) as error:
+                    print('File error:', error)
+    except EOFError:
+        pass
+    except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
+        if not stop.is_set():
+            print('Receive error:', error)
+    finally:
+        conn.close()
 
 
-# Общая отправка текста и файлов через отдельное TCP-соединение
-def send_to_peer(ip, port, packet, key):
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+def server(sock, stop, key):
+    workers = []
     try:
+        while not stop.is_set():
+            for worker in workers[:]:
+                if not worker.is_alive():
+                    workers.remove(worker)
+            try:
+                conn, address = sock.accept()
+            except socket.timeout:
+                continue
+            if len(workers) >= 16:
+                conn.close()
+                continue
+            worker = threading.Thread(target=handle_connection,
+                                      args=(conn, address, stop, key))
+            try:
+                worker.start()
+            except RuntimeError:
+                conn.close()
+                continue
+            workers.append(worker)
+    except OSError as error:
+        print('Server error:', error)
+    finally:
+        stop.set()
+        for worker in workers:
+            worker.join()
+
+# Храним открытые исходящие сокеты
+def send_to_peer(ip, port, packet, key, connections):
+    address = (ip, port)
+    if address not in connections:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         sock.settimeout(5)
-        sock.connect((ip, port))
+        try:
+            sock.connect(address)
+        except (OSError, OverflowError, KeyboardInterrupt):
+            sock.close()
+            raise
+        connections[address] = sock
+
+    sock = connections[address]
+    try:
         send_packet(sock, packet, key)
         print('Data sent')
-    finally:
+    except OSError:
         sock.close()
+        del connections[address]
+        raise
 
 
-def client(ip, port, message, name, key):
-    if not 1 <= len(message.encode('utf-8')) <= MAX_MESSAGE:
-        raise ValueError('Invalid message size')
+def client(ip, port, message, name, key, connections):
     packet = {'type': 'message', 'sender': name, 'text': message}
-    send_to_peer(ip, port, packet, key)
+    send_to_peer(ip, port, packet, key, connections)
 
 
-def send_file(ip, port, filename, name, key):
+def send_file(ip, port, filename, name, key, connections):
     packet = make_file_packet(filename, name)
-    send_to_peer(ip, port, packet, key)
+    send_to_peer(ip, port, packet, key, connections)

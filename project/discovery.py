@@ -1,73 +1,49 @@
 import socket
 import json
 import time
-#148+73+56+44+56+62+58 = 500
 from peers import update_peer, remove_expired
 
 UDP_PORT = 3133
-BROADCAST = "255.255.255.255"
+BROADCAST = '255.255.255.255'
 INTERVAL = 5
 
-# Отправка информации о себе 
-def broadcast(sock, peer_id, name, tcp_port):
-    packet = {
-        "app": "LocalPeer-AES",
-        "id": peer_id,
-        "name": name,
-        "port": tcp_port
-    }
 
-    data = json.dumps(packet).encode("utf-8")
+def broadcast(sock, peer_id, name, tcp_port):
+    packet = {'app': 'LocalPeer-AES', 'id': peer_id,
+              'name': name, 'port': tcp_port}
+    data = json.dumps(packet).encode('utf-8')
     sock.sendto(data, (BROADCAST, UDP_PORT))
 
-
-# Фоновый поиск
+# Поиск участников в локальной сети
 def discovery_loop(sock, stop, peer_id, name, tcp_port, peers, lock):
     next_scan = 0
-
     while not stop.is_set():
         remove_expired(peers, lock)
-
-        # Периодическое объявление о себе
         if time.monotonic() >= next_scan:
             try:
                 broadcast(sock, peer_id, name, tcp_port)
             except OSError as error:
-                print("Broadcast error:", error)
-
+                print('Broadcast error:', error)
             next_scan = time.monotonic() + INTERVAL
 
-        # Приём UDP-пакета и адреса отправителя
         try:
             data, address = sock.recvfrom(4096)
         except socket.timeout:
             continue
         except OSError as error:
-            print("Discovery error:", error)
+            print('Discovery error:', error)
             break
 
-        # проверка объявления
         try:
-            packet = json.loads(data.decode("utf-8"))
-        except (ValueError, RecursionError):
+            packet = json.loads(data.decode('utf-8'))
+            if packet['app'] != 'LocalPeer-AES':
+                continue
+            other_id = packet['id']
+            if other_id == peer_id:
+                continue
+            port = packet['port']
+            if not isinstance(port, int) or not 1 <= port <= 65535:
+                continue
+            update_peer(peers, lock, other_id, packet['name'], address[0], port)
+        except (ValueError, KeyError, TypeError, RecursionError):
             continue
-
-        if not isinstance(packet, dict) or packet.get("app") != "LocalPeer-AES":
-            continue
-
-        other_id = packet.get("id")
-        other_name = packet.get("name")
-        port = packet.get("port")
-
-        # Не добавляем себя и пакеты с неверным ид
-        if not isinstance(other_id, str) or len(other_id) != 32 or other_id == peer_id:
-            continue
-
-        if not isinstance(other_name, str) or not 1 <= len(other_name) <= 32:
-            continue
-
-        if not other_name.isprintable() or type(port) is not int or not 1 <= port <= 65535:
-            continue
-
-        # Обновление участника по IP из recvfrom()
-        update_peer(peers, lock, other_id, other_name, address[0], port)
