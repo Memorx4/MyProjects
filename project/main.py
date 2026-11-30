@@ -6,13 +6,11 @@ from security import load_key
 from peers import get_peers
 from discovery import UDP_PORT, broadcast, discovery_loop
 
-
 def read_port(prompt):
     return int(input(prompt) or '8000')
 
-
 def show_peers(peers, lock):
-    participants = get_peers(peers, lock)
+    participants = get_peers(peers, lock) # имя IP и TCP-порт
     if not participants:
         print('No peers found')
     for number, (name, ip, port) in enumerate(participants, 1):
@@ -85,8 +83,7 @@ def main():
         udp.settimeout(0.5)
 
         tcp_thread = threading.Thread(target=server, args=(tcp, stop, key))
-        udp_thread = threading.Thread(target=discovery_loop,
-                                      args=(udp, stop, peer_id, name, tcp_port, peers, lock))
+        udp_thread = threading.Thread(target=discovery_loop, args=(udp, stop, peer_id, name, tcp_port, peers, lock))
         tcp_thread.start()
         threads.append(tcp_thread)
         udp_thread.start()

@@ -8,7 +8,7 @@ def handle_connection(conn, address, stop, key):
     conn.settimeout(0.5)
     try:
         while not stop.is_set():
-            packet = receive_message(conn, stop, key)
+            packet = receive_message(conn, stop, key) # тип, кто отправ, текст
             if packet['type'] == 'message':
                 print('\nReceived from', packet['sender'], address, ':', packet['text'])
             elif packet['type'] == 'file':
@@ -34,14 +34,13 @@ def server(sock, stop, key):
                 if not worker.is_alive():
                     workers.remove(worker)
             try:
-                conn, address = sock.accept()
+                conn, address = sock.accept() # конн будет сокетом для соединения а адрес адресом и порт
             except socket.timeout:
                 continue
-            if len(workers) >= 16:
+            if len(workers) >= 16: 
                 conn.close()
                 continue
-            worker = threading.Thread(target=handle_connection,
-                                      args=(conn, address, stop, key))
+            worker = threading.Thread(target=handle_connection, args=(conn, address, stop, key))
             try:
                 worker.start()
             except RuntimeError:
@@ -58,8 +57,8 @@ def server(sock, stop, key):
 # Храним открытые исходящие сокеты
 def send_to_peer(ip, port, packet, key, connections):
     address = (ip, port)
-    if address not in connections:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if address not in connections: # узнать было ли дело с этим ип 
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM) # снова новый сокет на подключение
         sock.settimeout(5)
         try:
             sock.connect(address)
@@ -68,9 +67,10 @@ def send_to_peer(ip, port, packet, key, connections):
             raise
         connections[address] = sock
 
-    sock = connections[address]
+    sock = connections[address] # сокет из словаря т.е из строчки сверху
     try:
-        send_packet(sock, packet, key)
+        send_packet(sock, packet, key) # преобразует словарь в джейсона 
+        # шифрует его добавляет заголовок и отправляет данные
         print('Data sent')
     except OSError:
         sock.close()

@@ -4,13 +4,11 @@ import time
 from peers import update_peer, remove_expired
 
 UDP_PORT = 3133
-BROADCAST = '255.255.255.255'
+BROADCAST = '127.255.255.255'
 INTERVAL = 5
 
-
 def broadcast(sock, peer_id, name, tcp_port):
-    packet = {'app': 'LocalPeer-AES', 'id': peer_id,
-              'name': name, 'port': tcp_port}
+    packet = {'app': 'LocalPeer', 'id': peer_id, 'name': name, 'port': tcp_port}
     data = json.dumps(packet).encode('utf-8')
     sock.sendto(data, (BROADCAST, UDP_PORT))
 
@@ -34,9 +32,9 @@ def discovery_loop(sock, stop, peer_id, name, tcp_port, peers, lock):
             print('Discovery error:', error)
             break
 
-        try:
-            packet = json.loads(data.decode('utf-8'))
-            if packet['app'] != 'LocalPeer-AES':
+        try: # распаковка
+            packet = json.loads(data.decode('utf-8')) # байты-строкаджейса-словарь
+            if packet['app'] != 'LocalPeer':
                 continue
             other_id = packet['id']
             if other_id == peer_id:

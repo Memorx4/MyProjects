@@ -3,15 +3,15 @@ import socket
 from security import encrypt, decrypt, NONCE_SIZE, TAG_SIZE
 
 HEADER_SIZE = 4
-MAX_FRAME = 2 * 1024 * 1024
-
+MAX_FRAME = 2 * 1024 * 1024 # больше двух мегабайтов зашиф пакет прям никак,
+# не зашиф там мегабайт где то 
 # Отправка заголовка и данных
-def send_packet(sock, packet, key):
-    data = json.dumps(packet, ensure_ascii=False).encode('utf-8')
-    data = encrypt(data, key)
+def send_packet(sock, packet, key): # упаковка
+    data = json.dumps(packet, ensure_ascii=False).encode('utf-8') # словарь-строка-байты
+    data = encrypt(data, key) # Nonce + зашифрованный JSON + Tag таг почему то ос как я понял сама делает
     if len(data) > MAX_FRAME:
         raise ValueError('Packet too large')
-    header = len(data).to_bytes(HEADER_SIZE, 'big')
+    header = len(data).to_bytes(HEADER_SIZE, 'big') # скажем было 82 байта хотим четерыхбайт прелстав
     sock.sendall(header + data)
 
 # Читаем нужное количество байтов
@@ -33,8 +33,6 @@ def recv_exact(sock, size, stop):
 def receive_message(sock, stop, key):
     header = recv_exact(sock, HEADER_SIZE, stop)
     size = int.from_bytes(header, 'big')
-    if size <= NONCE_SIZE + TAG_SIZE or size > MAX_FRAME:
-        raise ValueError('Invalid packet size')
     data = recv_exact(sock, size, stop)
     data = decrypt(data, key)
     return json.loads(data.decode('utf-8'))

@@ -2,7 +2,6 @@ import time
 
 PEER_TIMEOUT = 15
 
-
 def update_peer(peers, lock, peer_id, name, ip, port):
     lock.acquire()
     try:
