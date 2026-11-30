@@ -1,8 +1,8 @@
 import os
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.exceptions import InvalidTag
+from cryptography.exceptions import InvalidTag # необязательно но мне нужно было чтобы узнать где ошибки
 
-KEY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'key.bin')
+KEY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'key.bin') # ключ
 KEY_SIZE = 32
 NONCE_SIZE = 12
 TAG_SIZE = 16
@@ -10,13 +10,15 @@ TAG_SIZE = 16
 # Общий ключ создаётся один раз для всех участников
 def create_key():
     key = AESGCM.generate_key(bit_length=256)
-    fd = os.open(KEY_FILE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    file = os.fdopen(fd, 'wb')
+
+    file = open(KEY_FILE, 'xb')
+
     try:
         file.write(key)
     finally:
         file.close()
-    print('Key created: key.bin')
+
+    print("Key created")
 
 
 def load_key():

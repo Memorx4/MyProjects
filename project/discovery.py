@@ -1,7 +1,7 @@
 import socket
 import json
 import time
-#148+73+56+44+56+62+58
+#148+73+56+44+56+62+58 = 500
 from peers import update_peer, remove_expired
 
 UDP_PORT = 3133
