@@ -3,13 +3,15 @@ import time
 # Время неактивности участника в секундах
 PEER_TIMEOUT = 15
 
+
 # Добавление или обновление записи под блокировкой
-def update_peer(peers, lock, peer_id, name, ip, port): # ГЛАВНОЕ К ЭТОМУ МОМЕНТУ ПОЛУЧИТЬ UDP ПАКЕТИК
-    lock.acquire() # В МУЛЬТИПРОЦЕССИНГЕ ТОЛЬКО ДЛЯ ПРОЦЕССОВ А ВОТ В ТРЕДИНГ ТАМ КАК РАЗ ДЛЯ ПОТОКОВ ЧТОБЫ ГЛАВНЫЙ НЕ МЕШАЛ UDP
+def update_peer(peers, lock, peer_id, name, ip, port):
+    lock.acquire()
     try:
         peers[peer_id] = (name, ip, port, time.monotonic())
     finally:
         lock.release()
+
 
 # Удаление участников, от которых давно нет объявлений
 def remove_expired(peers, lock):
@@ -18,7 +20,7 @@ def remove_expired(peers, lock):
         now = time.monotonic()
         expired = []
 
-        for peer_id, (_, _, _, last_seen) in peers.items(): # РАСПАКОВКА КОРТЕЖА К-З
+        for peer_id, (_, _, _, last_seen) in peers.items():
             if now - last_seen >= PEER_TIMEOUT:
                 expired.append(peer_id)
 
@@ -35,7 +37,7 @@ def get_peers(peers, lock):
     lock.acquire()
     try:
         participants = []
-        for name, ip, port, last_seen in peers.values(): # ЗНАЧЕНИЯ
+        for name, ip, port, last_seen in peers.values():
             participants.append((name, ip, port))
         return participants
     finally:

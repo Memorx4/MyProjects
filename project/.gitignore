@@ -1,0 +1,4 @@
+key.bin
+__pycache__/
+downloads/
+.venv/

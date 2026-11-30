@@ -8,18 +8,21 @@ UDP_PORT = 3133
 BROADCAST = "255.255.255.255"
 INTERVAL = 5
 
-# UDP Broadcast
+
+# Отправка информации о себе по UDP Broadcast
 def broadcast(sock, peer_id, name, tcp_port):
     packet = {
-        "app": "LocalPeer",
+        "app": "LocalPeer-AES",
         "id": peer_id,
         "name": name,
         "port": tcp_port
-    }    
-    data = json.dumps(packet).encode("utf-8")
-    sock.sendto(data, (BROADCAST, UDP_PORT)) # ОТПРАВКА 
+    }
 
-# Фоновый поиск 
+    data = json.dumps(packet).encode("utf-8")
+    sock.sendto(data, (BROADCAST, UDP_PORT))
+
+
+# Фоновый поиск участников сети
 def discovery_loop(sock, stop, peer_id, name, tcp_port, peers, lock):
     next_scan = 0
 
@@ -27,7 +30,7 @@ def discovery_loop(sock, stop, peer_id, name, tcp_port, peers, lock):
         remove_expired(peers, lock)
 
         # Периодическое объявление о себе
-        if time.monotonic() >= next_scan: # СЧИТАЛКА
+        if time.monotonic() >= next_scan:
             try:
                 broadcast(sock, peer_id, name, tcp_port)
             except OSError as error:
@@ -35,9 +38,9 @@ def discovery_loop(sock, stop, peer_id, name, tcp_port, peers, lock):
 
             next_scan = time.monotonic() + INTERVAL
 
-        # Приём пакета и адреса отправителя
+        # Приём UDP-пакета и адреса отправителя
         try:
-            data, address = sock.recvfrom(4096) # 4096 ОКАЗ МАКС, ПО ДРУГОМУ ИНОГДА НЕ РАБОТАЕТ
+            data, address = sock.recvfrom(4096)
         except socket.timeout:
             continue
         except OSError as error:
@@ -46,11 +49,11 @@ def discovery_loop(sock, stop, peer_id, name, tcp_port, peers, lock):
 
         # Разбор и проверка объявления
         try:
-            packet = json.loads(data.decode("utf-8")) # ПРОСТО ОБРАТКА БРОДКАСТУ, КРЧ СЛОВАРЬ
+            packet = json.loads(data.decode("utf-8"))
         except (ValueError, RecursionError):
             continue
 
-        if not isinstance(packet, dict) or packet.get("app") != "LocalPeer":
+        if not isinstance(packet, dict) or packet.get("app") != "LocalPeer-AES":
             continue
 
         other_id = packet.get("id")
